@@ -1,0 +1,214 @@
+{
+  "info": {
+    "_postman_id": "ec43d4a9-c65f-4924-9edc-a047a17f8452",
+    "name": "Wallet and Coupon API",
+    "description": "Postman requests for the Wallet and Coupon API. Before testing transfers, add wallet documents to the MongoDB Atlas wallets collection. Before redeeming, add a coupon document to the coupons collection. See README.md for setup details.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "senderId",
+      "value": "alice",
+      "type": "string"
+    },
+    {
+      "key": "recipientId",
+      "value": "bob",
+      "type": "string"
+    },
+    {
+      "key": "transferAmount",
+      "value": "25",
+      "type": "string"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "transfer-001",
+      "type": "string"
+    },
+    {
+      "key": "couponCode",
+      "value": "SAVE10",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Checks that the API server is running."
+      },
+      "response": []
+    },
+    {
+      "name": "Wallet transfers",
+      "item": [
+        {
+          "name": "Transfer money",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{senderId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}",
+                "description": "Reuse this key to retry this same transfer without transferring twice."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": \"{{recipientId}}\",\n  \"amount\": {{transferAmount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallet",
+                "transfer"
+              ]
+            },
+            "description": "Transfers money from senderId to recipientId. Both wallets must already exist in MongoDB Atlas."
+          },
+          "response": []
+        },
+        {
+          "name": "Retry same transfer (idempotency check)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{senderId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": \"{{recipientId}}\",\n  \"amount\": {{transferAmount}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallet",
+                "transfer"
+              ]
+            },
+            "description": "Send this after Transfer money using the same Idempotency-Key. It should return the original result without changing balances again."
+          },
+          "response": []
+        },
+        {
+          "name": "Transfer more than balance (expected failure)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{senderId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "transfer-insufficient-001"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": \"{{recipientId}}\",\n  \"amount\": 999999\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/wallet/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "wallet",
+                "transfer"
+              ]
+            },
+            "description": "Expected response: HTTP 400 with an insufficient balance message. Uses a separate idempotency key."
+          },
+          "response": []
+        }
+      ],
+      "description": "First seed wallets in Atlas. Use the same key only when retrying the same transfer. Change idempotencyKey in collection variables for a new transfer."
+    },
+    {
+      "name": "Redeem coupon",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/coupons/{{couponCode}}/redeem",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "coupons",
+            "{{couponCode}}",
+            "redeem"
+          ]
+        },
+        "description": "Redeems one use of the coupon. Create the coupon document in Atlas first. For maxUses: 2, send twice to succeed and send a third time to verify the usage limit response."
+      },
+      "response": []
+    }
+  ]
+}

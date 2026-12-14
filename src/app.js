@@ -6,7 +6,7 @@ const app = express();
 
 app.use(express.json());
 
-app.use((req, _res, next) => {
+app.use((req, res, next) => {
   const userId = req.header("x-user-id");
   if (userId) {
     req.user = { userId };
@@ -14,14 +14,14 @@ app.use((req, _res, next) => {
   next();
 });
 
-app.get("/health", (_req, res) => {
+app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
 app.use(walletRouter);
 app.use(couponRouter);
 
-app.use((error, _req, res, _next) => {
+app.use((error, req, res, next) => {
   if (error instanceof SyntaxError && "body" in error) {
     return res.status(400).json({ message: "Invalid JSON body" });
   }

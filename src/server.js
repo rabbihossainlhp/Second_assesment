@@ -1,5 +1,10 @@
+require("dotenv").config();
+
 const mongoose = require("mongoose");
 const app = require("./app");
+const Wallet = require("./models/Wallet");
+const Transaction = require("./models/Transaction");
+const Coupon = require("./models/Coupon");
 
 const port = Number(process.env.PORT) || 3000;
 const mongoUri =
@@ -8,6 +13,12 @@ const mongoUri =
 
 async function start() {
   await mongoose.connect(mongoUri);
+  await Promise.all([
+    Wallet.init(),
+    Transaction.init(),
+    Coupon.init()
+  ]);
+  console.log(`Connected to MongoDB database: ${mongoose.connection.name}`);
   app.listen(port, () => {
     console.log(`Server listening on http://localhost:${port}`);
   });
